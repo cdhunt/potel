@@ -59,10 +59,10 @@ Write-OtelEvent -Name "job.finished" -Message "Sent 12 messages" -Tags @{ count 
 
 ### Telemetry as objects
 
-`Add-ExporterPipeline` works with traces, metrics and events. It keeps telemetry in memory until `Receive-OtelData` writes it to the pipeline.
+`Add-ExporterPowerShell` works with traces, metrics and events. It keeps telemetry in memory until `Receive-OtelData` writes it to the pipeline.
 
 ```powershell
-New-TracerProviderBuilder | Add-HttpClientInstrumentation | Add-ExporterPipeline | Start-Tracer
+New-TracerProviderBuilder | Add-HttpClientInstrumentation | Add-ExporterPowerShell | Start-Tracer
 Invoke-RestMethod https://example.com
 Receive-OtelData | Sort-Object Duration -Descending | Select-Object Name, Duration, Status
 ```

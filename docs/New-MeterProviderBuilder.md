@@ -27,7 +27,7 @@ New-MeterProviderBuilder -Meter $meter | Add-ExporterConsole | Start-Meter
 Collect the metrics that are built in to .NET.
 
 ```powershell
-New-MeterProviderBuilder "System.Net.Http", "System.Runtime" | Add-ExporterPipeline | Start-Meter
+New-MeterProviderBuilder "System.Net.Http", "System.Runtime" | Add-ExporterPowerShell | Start-Meter
 ```
 
 ## Links

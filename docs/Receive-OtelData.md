@@ -1,6 +1,6 @@
 # Receive-OtelData
 
-Write the telemetry collected by Add-ExporterPipeline to the pipeline as objects, and remove it from memory.
+Write the telemetry collected by Add-ExporterPowerShell to the pipeline as objects, and remove it from memory.
 
 Activities are available once they have stopped. Metrics are read each time this command runs, and hold the totals since Start-Meter.
 
@@ -38,7 +38,7 @@ Receive-OtelData -Wait | ForEach-Object { $_ | ConvertTo-Json -Depth 5 -Compress
 
 ## Links
 
-- [Add-ExporterPipeline](Add-ExporterPipeline.md)
+- [Add-ExporterPowerShell](Add-ExporterPowerShell.md)
 
 ## Outputs
 

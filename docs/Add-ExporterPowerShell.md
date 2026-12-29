@@ -1,4 +1,4 @@
-# Add-ExporterPipeline
+# Add-ExporterPowerShell
 
 Adds an exporter that keeps telemetry in memory until Receive-OtelData writes it to the pipeline.
 
@@ -23,7 +23,7 @@ Adds an exporter that keeps telemetry in memory until Receive-OtelData writes it
 Inspect the requests made by the session.
 
 ```powershell
-New-TracerProviderBuilder | Add-HttpClientInstrumentation | Add-ExporterPipeline | Start-Tracer
+New-TracerProviderBuilder | Add-HttpClientInstrumentation | Add-ExporterPowerShell | Start-Tracer
 Invoke-RestMethod https://example.com
 Receive-OtelData | Sort-Object Duration
 ```

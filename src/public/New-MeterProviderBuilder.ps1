@@ -15,7 +15,7 @@
     $meter = New-Meter "MyModule"
     New-MeterProviderBuilder -Meter $meter | Add-ExporterConsole | Start-Meter
 .EXAMPLE
-    New-MeterProviderBuilder "System.Net.Http", "System.Runtime" | Add-ExporterPipeline | Start-Meter
+    New-MeterProviderBuilder "System.Net.Http", "System.Runtime" | Add-ExporterPowerShell | Start-Meter
 
     Collect the metrics that are built in to .NET.
 .LINK

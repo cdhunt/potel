@@ -7,7 +7,7 @@ Describe 'Activities' -Tag @('unit', 'trace') {
         $source = New-ActivitySource -Name 'pipeline-test'
         New-TracerProviderBuilder -ActivitySource $source |
             Add-ResourceConfiguration -ServiceName 'svc' -Attribute @{ 'host.name' = 'here' } |
-            Add-ExporterPipeline |
+            Add-ExporterPowerShell |
             Start-Tracer
     }
     AfterAll { Stop-Tracer }
@@ -89,7 +89,7 @@ Describe 'Add-HttpClientInstrumentation' -Tag @('unit', 'trace') {
     }
 
     It 'Records every request without a filter' {
-        New-TracerProviderBuilder | Add-HttpClientInstrumentation | Add-ExporterPipeline | Start-Tracer
+        New-TracerProviderBuilder | Add-HttpClientInstrumentation | Add-ExporterPowerShell | Start-Tracer
         try { Send-Request 'one', 'two' } finally { Stop-Tracer }
         @(Receive-OtelData -Signal Trace).Count | Should -Be 2
     }
@@ -97,13 +97,13 @@ Describe 'Add-HttpClientInstrumentation' -Tag @('unit', 'trace') {
     It 'Passes the request to the filter as <_>, along with variables of the caller' -ForEach '$_', '$this', '$PSItem' {
         $wanted = '*two'
         $filter = [scriptblock]::Create("$_.RequestUri -like `$wanted")
-        New-TracerProviderBuilder | Add-HttpClientInstrumentation $filter | Add-ExporterPipeline | Start-Tracer
+        New-TracerProviderBuilder | Add-HttpClientInstrumentation $filter | Add-ExporterPowerShell | Start-Tracer
         try { Send-Request 'one', 'two' } finally { Stop-Tracer }
         (Receive-OtelData -Signal Trace).Tags['url.full'] | Should -Be 'http://127.0.0.1:1/two'
     }
 
     It 'Records only the requests that match the filter' {
-        New-TracerProviderBuilder | Add-HttpClientInstrumentation { $_.RequestUri -like '*wanted*' } | Add-ExporterPipeline | Start-Tracer
+        New-TracerProviderBuilder | Add-HttpClientInstrumentation { $_.RequestUri -like '*wanted*' } | Add-ExporterPowerShell | Start-Tracer
         try {
             Send-Request 'wanted', 'other'
         }
@@ -122,7 +122,7 @@ Describe 'Metrics' -Tag @('unit', 'metric') {
         $meter = New-Meter -Name 'pipeline-meter'
         New-MeterProviderBuilder -Meter $meter |
             Add-ResourceConfiguration -ServiceName 'svc' -Attribute @{} |
-            Add-ExporterPipeline |
+            Add-ExporterPowerShell |
             Start-Meter
         $null = Receive-OtelData
     }
@@ -183,7 +183,7 @@ Describe 'Metrics' -Tag @('unit', 'metric') {
     }
 
     It 'Collects the metrics built in to .NET' {
-        New-MeterProviderBuilder 'System.Runtime' | Add-ExporterPipeline | Start-Meter
+        New-MeterProviderBuilder 'System.Runtime' | Add-ExporterPowerShell | Start-Meter
         try { (Receive-OtelData Metric).Name | Should -Contain 'dotnet.process.cpu.count' }
         finally { Stop-Meter }
     }
@@ -200,7 +200,7 @@ Describe 'Events' -Tag @('unit', 'event') {
     It 'Returns events linked to the current activity' {
         $source = New-ActivitySource 'event-test'
         New-TracerProviderBuilder -ActivitySource $source | Start-Tracer
-        New-LoggerProviderBuilder | Add-ResourceConfiguration 'svc' @{} | Add-ExporterPipeline | Start-Logger
+        New-LoggerProviderBuilder | Add-ResourceConfiguration 'svc' @{} | Add-ExporterPowerShell | Start-Logger
         try {
             $activity = $source | Start-Activity 'work'
             Write-OtelEvent 'job.finished' 'Sent {12} messages' @{ count = 12 } -Severity Warning -Source 'mailer'

@@ -8,7 +8,7 @@ PowerShell module for collecting and sending Open Telemetry
 - [Add-ActivityTag](Add-ActivityTag.md) _Add key-value data called Tags to an Activity._
 - [Add-ExporterConsole](Add-ExporterConsole.md) _Adds a Console Exporter_
 - [Add-ExporterOtlpTrace](Add-ExporterOtlpTrace.md) _Adds an OTLP Exporter_
-- [Add-ExporterPipeline](Add-ExporterPipeline.md) _Adds an exporter that returns telemetry as PowerShell objects_
+- [Add-ExporterPowerShell](Add-ExporterPowerShell.md) _Adds an exporter that returns telemetry as PowerShell objects_
 - [Add-HttpClientInstrumentation](Add-HttpClientInstrumentation.md) _Adds Http Client Instrumentation._
 - [Add-MeterSource](Add-MeterSource.md) _Adds a Meter to a MeterProviderBuilder_
 - [Add-MetricMeasurement](Add-MetricMeasurement.md) _Record a measurement._

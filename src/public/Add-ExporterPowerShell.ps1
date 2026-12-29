@@ -12,7 +12,7 @@
 .NOTES
     Up to 10,000 items are kept, shared by all signals. The oldest are discarded first.
 .EXAMPLE
-    New-TracerProviderBuilder | Add-HttpClientInstrumentation | Add-ExporterPipeline | Start-Tracer
+    New-TracerProviderBuilder | Add-HttpClientInstrumentation | Add-ExporterPowerShell | Start-Tracer
     Invoke-RestMethod https://example.com
     Receive-OtelData | Sort-Object Duration
 
@@ -20,7 +20,7 @@
 .LINK
     Receive-OtelData
 #>
-function Add-ExporterPipeline {
+function Add-ExporterPowerShell {
     [CmdletBinding()]
     param (
         [Parameter(Mandatory, Position = 0, ValueFromPipeline, ParameterSetName = "Trace")]

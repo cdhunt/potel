@@ -2,7 +2,7 @@
 .SYNOPSIS
     Write collected telemetry to the pipeline.
 .DESCRIPTION
-    Write the telemetry collected by Add-ExporterPipeline to the pipeline as objects, and remove it from memory.
+    Write the telemetry collected by Add-ExporterPowerShell to the pipeline as objects, and remove it from memory.
 
     Activities are available once they have stopped. Metrics are read each time this command runs, and hold the totals since Start-Meter.
 .PARAMETER Signal
@@ -20,7 +20,7 @@
 .EXAMPLE
     Receive-OtelData -Wait | ForEach-Object { $_ | ConvertTo-Json -Depth 5 -Compress } | Add-Content telemetry.jsonl
 .LINK
-    Add-ExporterPipeline
+    Add-ExporterPowerShell
 #>
 function Receive-OtelData {
     [CmdletBinding()]
