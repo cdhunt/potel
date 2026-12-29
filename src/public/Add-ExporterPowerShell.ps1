@@ -37,8 +37,8 @@ function Add-ExporterPowerShell {
     )
 
     switch ($PSCmdlet.ParameterSetName) {
-        'Trace' { [Potel.PipelineExporterExtensions]::AddPipelineExporter($TracerProvider) }
-        'Meter' { [Potel.PipelineExporterExtensions]::AddPipelineExporter($MeterBuilder) }
-        'Logger' { $LoggerBuilder.AddPipelineExporter() }
+        'Trace' { [Potel.PowerShellExporterExtensions]::AddPowerShellExporter($TracerProvider, [Potel.SharedBuffer]::Instance) }
+        'Meter' { [Potel.PowerShellExporterExtensions]::AddPowerShellExporter($MeterBuilder, [Potel.SharedBuffer]::Instance) }
+        'Logger' { $LoggerBuilder.AddPowerShellExporter([Potel.SharedBuffer]::Instance) }
     }
 }

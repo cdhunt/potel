@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param (
     [Parameter(Position = 0)]
-    [ValidateSet('clean', 'build', 'test', 'changelog', 'publish', 'docs')]
+    [ValidateSet('clean', 'build', 'test', 'changelog', 'publish', 'docs', 'pack')]
     [string[]]
     $Task,
 
@@ -121,6 +121,15 @@ function Build {
     New-ModuleManifest @manifest
 }
 
+function Pack {
+    param ()
+
+    # Creates the NuGet package of the exporter library. It is not published.
+    $project = [System.IO.Path]::Combine($src, "Potel.Exporter.PowerShell", "Potel.Exporter.PowerShell.csproj")
+    dotnet pack $project -c Release -o (Join-Path $parent "publish" "nuget") "-p:Version=$Major.$Minor.$Build"
+    if ($LASTEXITCODE -ne 0) { throw "dotnet pack failed with exit code $LASTEXITCODE" }
+}
+
 function Test {
     param ()
 
@@ -219,6 +228,9 @@ switch ($Task) {
     { $_ -contains 'build' } {
         Clean
         Build
+    }
+    { $_ -contains 'pack' } {
+        Pack
     }
     { $_ -contains 'test' } {
         Test

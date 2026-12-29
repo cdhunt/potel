@@ -45,16 +45,16 @@ function Receive-OtelData {
 
     do {
         if ($Signal -contains 'Metric' -and [datetime]::UtcNow -ge $nextCollect) {
-            [Potel.PipelineBuffer]::CollectMetrics()
+            [Potel.SharedBuffer]::Instance.CollectMetrics()
             $nextCollect = [datetime]::UtcNow.AddSeconds($IntervalSeconds)
         }
 
-        $dropped = [Potel.PipelineBuffer]::TakeDroppedCount()
+        $dropped = [Potel.SharedBuffer]::Instance.TakeDroppedCount()
         if ($dropped -gt 0) {
-            Write-Warning "$dropped items were discarded because more than $([Potel.PipelineBuffer]::Capacity) were waiting to be received."
+            Write-Warning "$dropped items were discarded because more than $([Potel.SharedBuffer]::Instance.Capacity) were waiting to be received."
         }
 
-        [Potel.PipelineBuffer]::Take($Signal)
+        [Potel.SharedBuffer]::Instance.Take($Signal)
 
         if ($Wait) { Start-Sleep -Milliseconds 100 }
     } while ($Wait)

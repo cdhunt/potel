@@ -12,6 +12,7 @@
   <ItemGroup>
     <!-- Compile-time only: PowerShell provides this at run time -->
     <PackageReference Include="PowerShellStandard.Library" Version="5.1.1" PrivateAssets="all" ExcludeAssets="runtime" />
+    <ProjectReference Include="../Potel.Exporter.PowerShell/Potel.Exporter.PowerShell.csproj" />
     <PackageReference Include="OpenTelemetry" Version="1.22.0" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
     <PackageReference Include="OpenTelemetry.Exporter.Console" Version="1.22.0" />
