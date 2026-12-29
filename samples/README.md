@@ -73,6 +73,25 @@ $activity = $activitySource | Start-Activity -Name "Get-SampleSomething"
 
 If you create a new Activity while another Activity instance is still in scope you will create a nested Activity.
 
+### Trace a function with attributes
+
+`Get-Google` does not call `Start-Activity`. It has the `[Potel.TraceActivity()]` attribute, and `Enable-ActivityAttribute` at the end of the module starts and stops an Activity for every call. `[Potel.ActivityTag()]` records the value of a parameter.
+
+```powershell
+function Get-Google {
+    [CmdletBinding()]
+    [Potel.TraceActivity()]
+    param (
+        [Potel.ActivityTag("google.path")]
+        [string]
+        $Path
+    )
+    ...
+}
+
+Enable-ActivityAttribute -ActivitySource $activitySource
+```
+
 ### Example output
 
 Here is what the data in looks like in Jaeger when you import the module `sample.psm1` and invoke `Get-SampleSomething`.
