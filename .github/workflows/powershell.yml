@@ -166,17 +166,29 @@ jobs:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
       - name: Download NuGet package
         uses: actions/download-artifact@v8
         with:
           name: nuget
           path: nuget
 
+      - name: Get release notes from the changelog
+        shell: pwsh
+        run: |
+          $version = [version]$env:VERSION
+          (./build.ps1 changelog $version.Major $version.Minor) + "`n" | Set-Content notes.md
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+
       - name: Attach package to a GitHub release
         run: |
-          # A rerun replaces the file on the existing release
+          # GitHub adds its list of merged PRs below the notes. A rerun replaces the file on the existing release.
           gh release view "$TAG" > /dev/null 2>&1 ||
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md --generate-notes
           gh release upload "$TAG" nuget/*.nupkg --clobber
         env:
           GH_TOKEN: ${{ github.token }}

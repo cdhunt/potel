@@ -1,6 +1,6 @@
 # Changelog
 
-<!-- The section for the current major.minor version becomes the release notes on the PowerShell Gallery. -->
+<!-- The section for the current major.minor version becomes the release notes on the PowerShell Gallery and GitHub. -->
 
 ## 1.0
 

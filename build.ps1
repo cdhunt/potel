@@ -176,7 +176,7 @@ function ChangeLog {
     }
     $notes = ($lines -join "`n").Trim()
 
-    if (!$notes) { throw "Changelog.md needs a '$heading' section. It becomes the release notes on the PowerShell Gallery." }
+    if (!$notes) { throw "Changelog.md needs a '$heading' section. It becomes the release notes on the PowerShell Gallery and GitHub." }
     $notes
 }
 
