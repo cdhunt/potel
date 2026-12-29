@@ -180,7 +180,8 @@ jobs:
         shell: pwsh
         run: |
           $version = [version]$env:VERSION
-          (./build.ps1 changelog $version.Major $version.Minor) + "`n" | Set-Content notes.md
+          # Pass every part, because build.ps1 asks nbgv for missing ones and that needs the full git history.
+          (./build.ps1 changelog $version.Major $version.Minor $version.Build 0) + "`n" | Set-Content notes.md
         env:
           VERSION: ${{ needs.build.outputs.version }}
 
