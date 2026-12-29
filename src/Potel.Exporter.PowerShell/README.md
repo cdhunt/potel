@@ -25,3 +25,12 @@ foreach (var item in buffer.Take()) WriteObject(item);
 - Exporters can share a buffer or have one each. `Take("Trace")` leaves the other signals (`Metric`, `Event`) in it.
 - Metrics are only read when you call `buffer.CollectMetrics()`, and when their provider shuts down.
 - A full buffer discards its oldest items. `TakeDroppedCount()` tells you how many.
+
+## Install
+
+The package is attached to each [GitHub release](https://github.com/cdhunt/potel/releases), not published to nuget.org. Download the `.nupkg` file to a folder and add that folder as a source:
+
+```powershell
+dotnet nuget add source C:\path\to\folder --name potel-local
+dotnet add package Potel.Exporter.PowerShell
+```
