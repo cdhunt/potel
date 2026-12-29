@@ -16,6 +16,12 @@ Adds a Resource Configuration to a Tracer. A resource represents the entity prod
 - `[Hashtable]` **Attribute** _A key-value pair. Used across telemetry signals - e.g. in Traces to attach data to an Activity (Span)_ Mandatory
 - `[MeterProviderBuilderBase]` **MeterBuilder** _Instance of MeterProviderBuilderBase_ Mandatory, ValueFromPipeline
 
+### Parameter Set 3
+
+- `[String]` **ServiceName** _An identifier usually base off of the name of the Service or Application generating the traces._ Mandatory
+- `[Hashtable]` **Attribute** _A key-value pair. Used across telemetry signals - e.g. in Traces to attach data to an Activity (Span)_ Mandatory
+- `[EventLoggerBuilder]` **LoggerBuilder** _Instance of EventLoggerBuilder from New-LoggerProviderBuilder_ Mandatory, ValueFromPipeline
+
 ## Examples
 
 ### Example 1

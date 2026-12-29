@@ -12,6 +12,8 @@ function Add-ResourceConfiguration {
         A TracerProviderBuilderBase object
 	.PARAMETER MeterBuilder
 		Instance of MeterProviderBuilderBase
+	.PARAMETER LoggerBuilder
+		Instance of EventLoggerBuilder from New-LoggerProviderBuilder
 	.INPUTS
 		Instance of TracerProviderBuilderBase
 	.OUTPUTS
@@ -37,7 +39,11 @@ function Add-ResourceConfiguration {
 
         [Parameter(Mandatory, ValueFromPipeline, ParameterSetName = "Meter" )]
         [OpenTelemetry.Metrics.MeterProviderBuilderBase]
-        $MeterBuilder
+        $MeterBuilder,
+
+        [Parameter(Mandatory, ValueFromPipeline, ParameterSetName = "Logger")]
+        [Potel.EventLoggerBuilder]
+        $LoggerBuilder
     )
 
     $listOfAttributes = [Collections.Generic.List[Collections.Generic.KeyValuePair[string, object]]]::new()
@@ -56,6 +62,7 @@ function Add-ResourceConfiguration {
     switch ($PSBoundParameters) {
         { $_.ContainsKey('TracerProvider') } { [OpenTelemetry.Trace.TracerProviderBuilderExtensions]::ConfigureResource($TracerProvider, $action) }
         { $_.ContainsKey('MeterBuilder') } { [OpenTelemetry.Metrics.MeterProviderBuilderExtensions]::ConfigureResource($MeterBuilder, $action) }
+        { $_.ContainsKey('LoggerBuilder') } { $LoggerBuilder.ConfigureResource($action) }
         Default { Write-Warning "No parameter set" }
     }
 

@@ -40,6 +40,10 @@ New-TracerProviderBuilder | Add-HttpClientInstrumentation  { $this.RequestUri -l
 - [https://github.com/open-telemetry/opentelemetry-dotnet-contrib/blob/main/src/OpenTelemetry.Instrumentation.Http/README.md](https://github.com/open-telemetry/opentelemetry-dotnet-contrib/blob/main/src/OpenTelemetry.Instrumentation.Http/README.md)
 - [https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httprequestmessage?view=netstandard-2.1#properties](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httprequestmessage?view=netstandard-2.1#properties)
 
+## Notes
+
+The filter runs in a separate runspace. Variables it uses are copied when this command runs, so later changes to them have no effect, and functions defined in the session are not available.
+
 ## Outputs
 
 - `TracerProviderBuilderBase`

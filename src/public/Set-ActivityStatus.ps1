@@ -28,6 +28,7 @@ function Set-ActivityStatus {
         $Description,
 
         [Parameter(Mandatory, Position = 2, ValueFromPipeline)]
+        [AllowNull()]
         [System.Diagnostics.Activity]
         $Activity
     )

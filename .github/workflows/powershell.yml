@@ -21,6 +21,8 @@ jobs:
       security-events: write # for github/codeql-action/upload-sarif to upload SARIF results
       actions: read # only required for a private repository by github/codeql-action/upload-sarif to get the Action run status
     name: Build
+    outputs:
+      version: ${{ steps.nbgv.outputs.VersionMajor }}.${{ steps.nbgv.outputs.VersionMinor }}.${{ steps.nbgv.outputs.BuildNumber }}
     runs-on: ubuntu-latest
 
     steps:
@@ -41,24 +43,39 @@ jobs:
 
       # Upload the SARIF file generated in the previous step
       - name: Upload SARIF results file
-        uses: github/codeql-action/upload-sarif@v2
+        uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: results.sarif
 
       - uses: dotnet/nbgv@1801854259a50d987aaa03b99b28cebf49faa779
         id: nbgv
 
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
       - name: Build
         shell: pwsh
         run: ./build.ps1 build ${{ steps.nbgv.outputs.VersionMajor }} ${{ steps.nbgv.outputs.VersionMinor }} ${{ steps.nbgv.outputs.BuildNumber }} ${{ steps.nbgv.outputs.VersionRevision }} ${{ steps.nbgv.outputs.PrereleaseVersionNoLeadingHyphen }}
 
       - name: Store build output
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: build
           path: |
             publish
           retention-days: 1
+
+      - name: Pack exporter library
+        shell: pwsh
+        run: ./build.ps1 pack ${{ steps.nbgv.outputs.VersionMajor }} ${{ steps.nbgv.outputs.VersionMinor }} ${{ steps.nbgv.outputs.BuildNumber }}
+
+      - name: Store NuGet package
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget
+          path: publish/nuget/*.nupkg
+          if-no-files-found: error
 
   test:
     permissions:
@@ -68,16 +85,13 @@ jobs:
     needs: Build
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/powershell:${{ matrix.pwshv }}-ubuntu-22.04
-    strategy:
-      matrix:
-        pwshv: ['7.4','preview-7.5']
+      image: mcr.microsoft.com/dotnet/sdk:11.0 # includes PowerShell 7.7
 
     steps:
       - uses: actions/checkout@v4
 
       - name: Download build output
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
           name: build
           path: publish
@@ -94,13 +108,13 @@ jobs:
     needs: Test
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/dotnet/sdk:8.0
+      image: mcr.microsoft.com/dotnet/sdk:11.0
     if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
 
       - name: Download build output
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
           name: build
           path: publish
@@ -110,3 +124,28 @@ jobs:
         run: ./build.ps1 publish
         env:
           PSPublishApiKey: ${{ secrets.NUGETAPIKEY }}
+
+  release:
+    permissions:
+      contents: write # to create the release and its tag
+    name: Release
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Download NuGet package
+        uses: actions/download-artifact@v4
+        with:
+          name: nuget
+          path: nuget
+
+      - name: Attach package to a GitHub release
+        run: |
+          # A rerun replaces the file on the existing release
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+          gh release upload "$TAG" nuget/*.nupkg --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.build.outputs.version }}

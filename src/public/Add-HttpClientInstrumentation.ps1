@@ -9,6 +9,8 @@
     A filter function that determines whether or not to collect telemetry on a per request basis. Must return a `[bool]` and act on an instance of `[Net.Http.HttpRequestMessage]`.
 .PARAMETER RecordException
     Indicating whether exception will be recorded ActivityEvent or not. This instrumentation automatically sets Activity Status to Error if the Http StatusCode is >= 400. Additionally, `RecordException` feature may be turned on, to store the exception to the Activity itself as ActivityEvent.
+.NOTES
+    The filter runs in a separate runspace. Variables it uses are copied when this command runs, so later changes to them have no effect, and functions defined in the session are not available.
 .INPUTS
 	Instance of TracerProviderBuilderBase
 .OUTPUTS
@@ -41,28 +43,27 @@ function Add-HttpClientInstrumentation {
 
         [Parameter(Position = 0)]
         [scriptblock]
-        $RequestFilter = { $true },
+        $RequestFilter,
 
         [Parameter()]
         [switch]
         $RecordException
     )
 
-    $options = {
-        param([OpenTelemetry.Instrumentation.Http.HttpClientTraceInstrumentationOptions]$o)
+    # The filter runs in another runspace, so give it the values of the variables it uses.
+    $variables = @{}
+    if ($RequestFilter) {
+        $RequestFilter.Ast.FindAll({ $args[0] -is [System.Management.Automation.Language.VariableExpressionAst] }, $true) |
+            ForEach-Object { $_.VariablePath.UserPath -replace '^(global|script|local|private):' } |
+            Where-Object { $_ -notin '_', 'this', 'PSItem', 'true', 'false', 'null' } |
+            Sort-Object -Unique |
+            ForEach-Object {
+                $variable = $PSCmdlet.SessionState.PSVariable.Get($_)
+                if ($variable -and !($variable.Options -band [System.Management.Automation.ScopedItemOptions]'ReadOnly, Constant')) {
+                    $variables[$_] = $variable.Value
+                }
+            }
+    }
 
-        $o.FilterHttpRequestMessage = { param([Net.Http.HttpRequestMessage]$request)
-            $context = [system.Collections.Generic.List[PSVariable]]::new()
-            $context.Add([PSVariable]::new('_', $request))
-            $context.Add([PSVariable]::new('this', $request))
-            $context.Add([PSVariable]::new('PSItem', $request))
-            $RequestFilter.InvokeWithContext($null, $context)
-        }
-
-        $o.RecordException = $RecordException
-
-    }.GetNewClosure()
-
-    [OpenTelemetry.Trace.HttpClientInstrumentationTracerProviderBuilderExtensions]::AddHttpClientInstrumentation($TracerProvider, $null, $options)
-
+    [Potel.HttpInstrumentation]::Add($TracerProvider, "$RequestFilter", $variables, $RecordException)
 }

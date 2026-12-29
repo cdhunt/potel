@@ -3,25 +3,27 @@ function Add-ExporterOtlpTrace {
 	.SYNOPSIS
 		Adds an OTLP Exporter
 	.DESCRIPTION
-		Adds OpenTelemetry.Exporter.Console
+		Adds OpenTelemetry.Exporter.OpenTelemetryProtocol to a Tracer, Meter or Logger. Each exporter keeps its own settings, so every signal can be sent to a different destination.
 	.PARAMETER TracerProvider
 		Instance of TracerProviderBuilderBase.
 	.PARAMETER MeterBuilder
 		Instance of MeterProviderBuilderBase.
+    .PARAMETER LoggerBuilder
+        Instance of EventLoggerBuilder from New-LoggerProviderBuilder.
     .PARAMETER Endpoint
-        OTLP endpoint address
+        OTLP endpoint address. With 'http/protobuf' the signal path, such as /v1/traces, is added if it is missing.
     .PARAMETER Headers
         Headers to send
     .PARAMETER Timeout
         Send timeout in ms
     .PARAMETER Protocol
-        'grpc' or 'http/protobuf'
+        'grpc' or 'http/protobuf'. Defaults to $env:OTEL_EXPORTER_OTLP_PROTOCOL, or 'grpc' if that is not set.
 	.INPUTS
 		Instance of TracerProviderBuilderBase
 	.OUTPUTS
 		TracerProviderBuilderBase
 	.EXAMPLE
-		New-TracerProviderBuilder | Add-HttpClientInstrumentation | Add-ExporterOtlpTrace -Endpoint http://localhost:9999 | Start-Trace
+		New-TracerProviderBuilder | Add-HttpClientInstrumentation | Add-ExporterOtlpTrace -Endpoint http://localhost:9999 | Start-Tracer
     .EXAMPLE
         Add-ExporterOtlpTrace  https://api.honeycomb.io:443 -Headers @{'x-honeycomb-team'='token'}
 
@@ -30,6 +32,12 @@ function Add-ExporterOtlpTrace {
         Add-ExporterOtlpTrace -Endpoint https://{your-environment-id}.live.dynatrace.com/api/v2/otlp -Headers @{'Authorization'='Api-Token dt.....'} -Protocol 'http/protobuf'
 
         Configure the Otlp Exporter for Dynatrace.
+    .EXAMPLE
+        New-MeterProviderBuilder "potel" | Add-ExporterOtlpTrace http://localhost:9090/api/v1/otlp -Protocol 'http/protobuf' | Start-Meter
+
+        Send metrics to a Prometheus server that was started with --web.enable-otlp-receiver.
+    .NOTES
+        Metrics are sent every 60 seconds and when Stop-Meter is called. Set $env:OTEL_METRIC_EXPORT_INTERVAL (ms) before Start-Meter to change that.
     .LINK
         New-TracerProviderBuilder
     .LINK
@@ -51,6 +59,10 @@ function Add-ExporterOtlpTrace {
         [OpenTelemetry.Metrics.MeterProviderBuilderBase]
         $MeterBuilder,
 
+        [Parameter(Mandatory, ValueFromPipeline, ParameterSetName = "Logger")]
+        [Potel.EventLoggerBuilder]
+        $LoggerBuilder,
+
         [Parameter(Mandatory, Position = 0)]
         [string]
         $Endpoint,
@@ -69,23 +81,13 @@ function Add-ExporterOtlpTrace {
         $Protocol
     )
 
-    switch ($PSBoundParameters) {
-        { $_.ContainsKey('Endpoint') } { $env:OTEL_EXPORTER_OTLP_ENDPOINT = $Endpoint }
-        { $_.ContainsKey('Headers') } { $env:OTEL_EXPORTER_OTLP_HEADERS = $Headers.Keys.ForEach({ "$_=$($Headers[$_])" }) -join ',' }
-        { $_.ContainsKey('Timeout') } { $env:OTEL_EXPORTER_OTLP_TIMEOUT = $Timeout }
-        { $_.ContainsKey('Protocol') } { $env:OTEL_EXPORTER_OTLP_PROTOCOL = $Protocol }
-        Default {}
+    $headerList = if ($Headers) { $Headers.Keys.ForEach({ "$_=$($Headers[$_])" }) -join ',' }
+    $timeoutMs = if ($PSBoundParameters.ContainsKey('Timeout')) { [int]$Timeout }
+    $builder = switch ($PSCmdlet.ParameterSetName) {
+        'Trace' { $TracerProvider }
+        'Meter' { $MeterBuilder }
+        'Logger' { $LoggerBuilder }
     }
 
-    $type = [System.AppDomain]::CurrentDomain.GetAssemblies() | Where-Object Location -like "*potel*lib*OpenTelemetry.Exporter.OpenTelemetryProtocol.dll" | Select-Object -Last 1
-
-    switch ($PSBoundParameters) {
-        { $_.ContainsKey('TracerProvider') } {
-            $type.GetType('OpenTelemetry.Trace.OtlpTraceExporterHelperExtensions').GetMethod('AddOtlpExporter', ([System.Reflection.BindingFlags]::Public -bor [System.Reflection.BindingFlags]::Static), [OpenTelemetry.Trace.TracerProviderBuilder]).Invoke($null, @($TracerProvider))
-        }
-
-        { $_.ContainsKey('MeterBuilder') } {
-            $type.GetType('OpenTelemetry.Metrics.OtlpMetricExporterExtensions').GetMethod('AddOtlpExporter', ([System.Reflection.BindingFlags]::Public -bor [System.Reflection.BindingFlags]::Static), [OpenTelemetry.Metrics.MeterProviderBuilder]).Invoke($null, @($MeterBuilder))
-        }
-    }
+    [Potel.OtlpOptions]::AddExporter($builder, $Endpoint, $headerList, $timeoutMs, $Protocol)
 }

@@ -12,6 +12,10 @@ Adds OpenTelemetry.Exporter.Console
 
 - `[MeterProviderBuilderBase]` **MeterBuilder** _Instance of MeterProviderBuilderBase._ Mandatory, ValueFromPipeline
 
+### Parameter Set 3
+
+- `[EventLoggerBuilder]` **LoggerBuilder** _Instance of EventLoggerBuilder from New-LoggerProviderBuilder._ Mandatory, ValueFromPipeline
+
 ## Examples
 
 ### Example 1
@@ -19,11 +23,12 @@ Adds OpenTelemetry.Exporter.Console
 
 
 ```powershell
-New-TracerProviderBuilder | Add-HttpClientInstrumentation | Add-ExporterConsole | Start-Trace
+New-TracerProviderBuilder | Add-HttpClientInstrumentation | Add-ExporterConsole | Start-Tracer
 ```
 
 ## Links
 
+- [New-TracerProviderBuilder](New-TracerProviderBuilder.md)
 - [Add-HttpClientInstrumentation](Add-HttpClientInstrumentation.md)
 - [Start-Tracer](Start-Tracer.md)
 

@@ -4,25 +4,15 @@ function Add-PackageTypes {
         [string]$LibsDirectory
     )
 
-    begin {
-        $plat = switch ([System.Environment]::OSVersion.Platform) {
-            Win32NT { 'win'; break }
-            Default { 'win' }
-        }
-        $bitness = switch ($true) {
-            [System.Environment]::Is64BitProcess { 'x64'; break }
-            Default { 'x64' }
-        }
-
-        $runtime = "$plat-$bitness"
-
-        $target = Join-Path -Path $LibsDirectory -ChildPath $runtime
-    }
-
     process {
-        $files = Get-ChildItem $target | Where-Object { $_.Name -like '*.dll' -and $_.BaseName -ne "grpc_csharp_ext.x64" -and $_.BaseName -ne 'Microsoft.Bcl.AsyncInterfaces' } | Select-Object -ExpandProperty FullName
-        foreach ($path in ($files)) {
-            Add-Type -Path $path
+        # PowerShell ships some of the same assemblies. Its own copies always win, so loading ours would fail.
+        $provided = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($path in ([System.AppContext]::GetData('TRUSTED_PLATFORM_ASSEMBLIES') -split [System.IO.Path]::PathSeparator)) {
+            $null = $provided.Add([System.IO.Path]::GetFileName($path))
         }
+
+        Get-ChildItem -Path $LibsDirectory -Filter '*.dll' |
+            Where-Object { !$provided.Contains($_.Name) } |
+            ForEach-Object { Add-Type -Path $_.FullName }
     }
 }

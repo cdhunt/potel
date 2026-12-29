@@ -20,6 +20,7 @@ function Add-ActivityEvent {
         $Message,
 
         [Parameter(Mandatory, Position = 1, ValueFromPipeline)]
+        [AllowNull()]
         [System.Diagnostics.Activity]
         $Activity
     )
