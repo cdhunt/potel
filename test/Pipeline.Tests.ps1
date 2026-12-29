@@ -223,6 +223,27 @@ Describe 'Events' -Tag @('unit', 'event') {
     }
 }
 
+Describe 'Exporter library' -Tag @('unit', 'trace') {
+    It 'Keeps the data of separate buffers apart' {
+        $buffers = [Potel.TelemetryBuffer]::new(), [Potel.TelemetryBuffer]::new(2)
+        $sources = 'library-a', 'library-b' | ForEach-Object { New-ActivitySource $_ }
+        $providers = foreach ($i in 0, 1) {
+            $builder = New-TracerProviderBuilder -ActivitySource $sources[$i]
+            [OpenTelemetry.Trace.TracerProviderBuilderExtensions]::Build([Potel.PowerShellExporterExtensions]::AddPowerShellExporter($builder, $buffers[$i]))
+        }
+        try {
+            ($sources[0] | Start-Activity 'a').Stop()
+            1..3 | ForEach-Object { ($sources[1] | Start-Activity "b$_").Stop() }
+        }
+        finally { $providers.Dispose() }
+
+        $buffers[0].Take().Name | Should -Be 'a'
+        $buffers[1].Take().Name | Should -Be 'b2', 'b3'
+        $buffers[1].TakeDroppedCount() | Should -Be 1
+        Receive-OtelData -Signal Trace | Should -BeNullOrEmpty
+    }
+}
+
 Describe 'Stop commands' -Tag 'unit' {
     It 'Warns when nothing is running' -ForEach 'Stop-Tracer', 'Stop-Meter', 'Stop-Logger' {
         & $_ -WarningVariable warning -WarningAction SilentlyContinue

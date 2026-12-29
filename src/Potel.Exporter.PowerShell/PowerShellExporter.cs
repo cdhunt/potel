@@ -7,76 +7,16 @@ using OpenTelemetry.Trace;
 
 namespace Potel;
 
-/// <summary>
-/// Holds exported telemetry until Receive-OtelData writes it to the pipeline. Exporters run on
-/// whichever thread ended the span or collected the metric, and only a running command may write to a pipeline.
-/// </summary>
-public static class PipelineBuffer
+public static class PowerShellExporterExtensions
 {
-    public const int Capacity = 10000;
+    public static TracerProviderBuilder AddPowerShellExporter(this TracerProviderBuilder builder, TelemetryBuffer buffer) =>
+        builder.AddProcessor(new SimpleActivityExportProcessor(new PowerShellTraceExporter(buffer)));
 
-    private static readonly LinkedList<TelemetryData> Items = new();
-    private static readonly List<PipelineMetricReader> Readers = [];
-    private static long _dropped;
+    public static MeterProviderBuilder AddPowerShellExporter(this MeterProviderBuilder builder, TelemetryBuffer buffer) =>
+        builder.AddReader(new PowerShellMetricReader(buffer));
 
-    internal static void Add(TelemetryData item)
-    {
-        lock (Items)
-        {
-            if (Items.Count >= Capacity)
-            {
-                Items.RemoveFirst();
-                _dropped++;
-            }
-            Items.AddLast(item);
-        }
-    }
-
-    internal static void Register(PipelineMetricReader reader) { lock (Readers) Readers.Add(reader); }
-    internal static void Unregister(PipelineMetricReader reader) { lock (Readers) Readers.Remove(reader); }
-
-    /// <summary>Reads the current value of every metric into the buffer.</summary>
-    public static void CollectMetrics()
-    {
-        PipelineMetricReader[] readers;
-        lock (Readers) readers = [.. Readers];
-        foreach (var reader in readers) reader.Collect();
-    }
-
-    /// <summary>Removes and returns the buffered items for the given signals, oldest first.</summary>
-    public static TelemetryData[] Take(string[] signals)
-    {
-        var result = new List<TelemetryData>();
-        lock (Items)
-        {
-            for (var node = Items.First; node is not null;)
-            {
-                var next = node.Next;
-                if (signals.Contains(node.Value.Signal, StringComparer.OrdinalIgnoreCase))
-                {
-                    result.Add(node.Value);
-                    Items.Remove(node);
-                }
-                node = next;
-            }
-        }
-        return [.. result];
-    }
-
-    /// <summary>Returns how many items were discarded since the last call because the buffer was full.</summary>
-    public static long TakeDroppedCount() { lock (Items) { var n = _dropped; _dropped = 0; return n; } }
-}
-
-public static class PipelineExporterExtensions
-{
-    public static TracerProviderBuilder AddPipelineExporter(TracerProviderBuilder builder) =>
-        builder.AddProcessor(new SimpleActivityExportProcessor(new PipelineTraceExporter()));
-
-    public static MeterProviderBuilder AddPipelineExporter(MeterProviderBuilder builder) =>
-        builder.AddReader(new PipelineMetricReader());
-
-    public static LoggerProviderBuilder AddPipelineExporter(LoggerProviderBuilder builder) =>
-        builder.AddProcessor(new SimpleLogRecordExportProcessor(new PipelineEventExporter()));
+    public static LoggerProviderBuilder AddPowerShellExporter(this LoggerProviderBuilder builder, TelemetryBuffer buffer) =>
+        builder.AddProcessor(new SimpleLogRecordExportProcessor(new PowerShellEventExporter(buffer)));
 }
 
 internal static class Snapshot
@@ -92,14 +32,14 @@ internal static class Snapshot
         Of(resource?.Attributes.Select(a => new KeyValuePair<string, object?>(a.Key, a.Value)));
 }
 
-internal sealed class PipelineTraceExporter : BaseExporter<Activity>
+internal sealed class PowerShellTraceExporter(TelemetryBuffer buffer) : BaseExporter<Activity>
 {
     public override ExportResult Export(in Batch<Activity> batch)
     {
         var resource = Snapshot.Of(ParentProvider?.GetResource());
         foreach (var activity in batch)
         {
-            PipelineBuffer.Add(new TraceData
+            buffer.Add(new TraceData
             {
                 Name = activity.DisplayName,
                 Source = activity.Source.Name,
@@ -121,18 +61,24 @@ internal sealed class PipelineTraceExporter : BaseExporter<Activity>
     }
 }
 
-internal sealed class PipelineMetricReader : BaseExportingMetricReader
+internal sealed class PowerShellMetricReader : BaseExportingMetricReader
 {
-    public PipelineMetricReader() : base(new PipelineMetricExporter()) => PipelineBuffer.Register(this);
+    private readonly TelemetryBuffer _buffer;
+
+    public PowerShellMetricReader(TelemetryBuffer buffer) : base(new PowerShellMetricExporter(buffer))
+    {
+        _buffer = buffer;
+        buffer.Register(this);
+    }
 
     protected override void Dispose(bool disposing)
     {
-        PipelineBuffer.Unregister(this);
+        _buffer.Unregister(this);
         base.Dispose(disposing);
     }
 }
 
-internal sealed class PipelineMetricExporter : BaseExporter<Metric>
+internal sealed class PowerShellMetricExporter(TelemetryBuffer buffer) : BaseExporter<Metric>
 {
     public override ExportResult Export(in Batch<Metric> batch)
     {
@@ -155,7 +101,7 @@ internal sealed class PipelineMetricExporter : BaseExporter<Metric>
                     foreach (var bucket in point.GetHistogramBuckets()) buckets.Add(new(bucket.ExplicitBound, bucket.BucketCount));
                 }
 
-                PipelineBuffer.Add(new MetricData
+                buffer.Add(new MetricData
                 {
                     Name = metric.Name,
                     Source = metric.MeterName,
@@ -191,14 +137,14 @@ internal sealed class PipelineMetricExporter : BaseExporter<Metric>
     }
 }
 
-internal sealed class PipelineEventExporter : BaseExporter<LogRecord>
+internal sealed class PowerShellEventExporter(TelemetryBuffer buffer) : BaseExporter<LogRecord>
 {
     public override ExportResult Export(in Batch<LogRecord> batch)
     {
         var resource = Snapshot.Of(ParentProvider?.GetResource());
         foreach (var record in batch)
         {
-            PipelineBuffer.Add(new EventData
+            buffer.Add(new EventData
             {
                 Name = record.EventId.Name ?? string.Empty,
                 Source = record.CategoryName ?? string.Empty,

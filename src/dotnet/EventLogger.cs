@@ -20,7 +20,7 @@ public sealed class EventLoggerBuilder
 
     public EventLoggerBuilder AddConsoleExporter() => Configure(b => b.AddConsoleExporter());
 
-    public EventLoggerBuilder AddPipelineExporter() => Configure(b => PipelineExporterExtensions.AddPipelineExporter(b));
+    public EventLoggerBuilder AddPowerShellExporter(TelemetryBuffer buffer) => Configure(b => b.AddPowerShellExporter(buffer));
 
     public EventLoggerBuilder ConfigureResource(Action<OpenTelemetry.Resources.ResourceBuilder> action) => Configure(b => b.ConfigureResource(action));
 
