@@ -64,6 +64,17 @@ jobs:
             publish
           retention-days: 1
 
+      - name: Pack exporter library
+        shell: pwsh
+        run: ./build.ps1 pack ${{ steps.nbgv.outputs.VersionMajor }} ${{ steps.nbgv.outputs.VersionMinor }} ${{ steps.nbgv.outputs.BuildNumber }}
+
+      - name: Store NuGet package
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget
+          path: publish/nuget/*.nupkg
+          if-no-files-found: error
+
   test:
     permissions:
       contents: read # for actions/checkout to fetch code
