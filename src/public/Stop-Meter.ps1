@@ -23,8 +23,15 @@ function Stop-Meter {
         return
     }
 
-    $result = [OpenTelemetry.Metrics.MeterProviderExtensions]::Shutdown($MeterProvider)
-    $MeterProvider.Dispose()
+    # The last data is sent on this thread. Without this, Add-HttpClientInstrumentation would trace those requests.
+    $suppress = [OpenTelemetry.SuppressInstrumentationScope]::Begin()
+    try {
+        $result = [OpenTelemetry.Metrics.MeterProviderExtensions]::Shutdown($MeterProvider)
+        $MeterProvider.Dispose()
+    }
+    finally {
+        $suppress.Dispose()
+    }
 
     if ([object]::ReferenceEquals($MeterProvider, $global:potel_meter_provider)) {
         $global:potel_meter_provider = $null

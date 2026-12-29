@@ -36,25 +36,30 @@ function Get-SampleSomething {
 
     $activity | Add-ActivityEvent -Message "Finished sleeping"
 
-    Get-Google
+    Get-Google -Path "/"
 
     # You can explicitly stop an activity to capture accurate timing
     $activity.Stop()
 }
 
+# The TraceActivity attribute starts and stops an Activity for each call, so there is nothing to do in the function itself.
+# ActivityTag records the value of a parameter as a tag.
 function Get-Google {
     [CmdletBinding()]
+    [Potel.TraceActivity()]
     param (
-
+        [Parameter(Position = 0)]
+        [Potel.ActivityTag("google.path")]
+        [string]
+        $Path
     )
 
-    # You can nest Activities. Since "Get-Google" Activity is started while the "Get-SampleSomething" Activity it will be a child of "Get-SampleSomething".
-    $activity = $activitySource | Start-Activity -Name "Get-Google"
+    # You can nest Activities. Since "Get-Google" is called while the "Get-SampleSomething" Activity is running it will be a child of "Get-SampleSomething".
 
     # Calls to methods that are part of HttpClient class will automatically create child spans because we included Add-HttpClientInstrumentation.
     # https://github.com/open-telemetry/opentelemetry-dotnet-contrib/blob/main/src/OpenTelemetry.Instrumentation.Http/README.md
-    Invoke-WebRequest -Uri https://google.com | Out-Null
-
-    $activity.Stop()
-
+    Invoke-WebRequest -Uri "https://google.com$Path" | Out-Null
 }
+
+# This makes the attributes work. Call it after the functions are defined.
+Enable-ActivityAttribute -ActivitySource $activitySource

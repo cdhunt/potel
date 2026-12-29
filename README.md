@@ -31,6 +31,28 @@ New-TracerProviderBuilder |
     Start-Tracer
 ```
 
+### Trace functions with attributes
+
+Mark the functions of your module instead of starting and stopping activities by hand. Load **potel** before your module, for example with `RequiredModules`.
+
+```powershell
+function Send-Mail {
+    [CmdletBinding()]
+    [Potel.TraceActivity()]
+    param (
+        [Potel.ActivityTag("queue.name")] # recorded as a tag of the activity
+        [string]
+        $Queue
+    )
+    "Sending to $Queue"
+}
+
+# At the end of the .psm1 file
+Enable-ActivityAttribute -ActivitySource (New-ActivitySource -Name "MyModule")
+```
+
+The activity also ends when the function fails, and records the error. See [Enable-ActivityAttribute](docs/Enable-ActivityAttribute.md).
+
 ### Metrics
 
 Send metrics to Prometheus. The server must be started with `--web.enable-otlp-receiver`.
@@ -68,3 +90,7 @@ Receive-OtelData | Sort-Object Duration -Descending | Select-Object Name, Durati
 ```
 
 See the [sample](samples/) module for a walkthrough of how to instrument your own module.
+
+The [demo](samples/demo/) shows traces, metrics and events in Grafana:
+
+![Grafana dashboard with orders per minute, order duration, events and declined orders](docs/images/grafana-dashboard.png)
