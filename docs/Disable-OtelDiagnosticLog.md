@@ -4,6 +4,9 @@ Remove the `OTEL_DIAGNOSTICS.json` file to disabled the internal logs generated 
 
 ## Parameters
 
+### Parameter Set 1
+
+- `[Switch]` **RemoveLog** _Parameter help description_ 
 
 ## Examples
 

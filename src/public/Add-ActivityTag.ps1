@@ -20,13 +20,15 @@ function Add-ActivityTag {
         $Tags,
 
         [Parameter(Mandatory, Position = 1, ValueFromPipeline)]
+        [AllowNull()]
         [System.Diagnostics.Activity]
         $Activity
     )
 
     if ($null -ne $Activity) {
         foreach ($entry in $Tags.GetEnumerator()) {
-            $Activity.AddTag($entry.Key, $entry.Value)
+            $null = $Activity.AddTag($entry.Key, $entry.Value)
         }
+        $Activity
     }
 }

@@ -13,6 +13,10 @@ Get the internal logs.
 
 ```powershell
 Get-OtelDiagnosticLog
+    Directory: C:\Users\user
+Mode                LastWriteTime         Length Name
+----                -------------         ------ ----
+-a---        12/23/2024  12:02 PM       33554432 pwsh.exe.131616.log
 ```
 
 ## Links

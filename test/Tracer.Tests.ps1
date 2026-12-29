@@ -76,55 +76,62 @@ Describe 'Add-HttpClientInstrumentation' {
 }
 
 Describe 'Add-ExporterOtlpTrace' {
-    BeforeEach {
-        Remove-Item env:\OTEL_EXPORTER_OTLP_ENDPOINT -ErrorAction SilentlyContinue
-        Remove-Item env:\OTEL_EXPORTER_OTLP_HEADERS -ErrorAction SilentlyContinue
-        Remove-Item env:\OTEL_EXPORTER_OTLP_TIMEOUT -ErrorAction SilentlyContinue
-        Remove-Item env:\OTEL_EXPORTER_OTLP_PROTOCOL -ErrorAction SilentlyContinue
+    BeforeAll {
+        $saved = Get-Item env:OTEL_EXPORTER_OTLP_* -ErrorAction SilentlyContinue
+        $saved | Remove-Item
+
+        function Get-Options ($Signal, $Endpoint, $Headers, $Timeout, $Protocol) {
+            $options = [OpenTelemetry.Exporter.OtlpExporterOptions]::new()
+            [Potel.OtlpOptions]::Create($Signal, $Endpoint, $Headers, $Timeout, $Protocol).Invoke($options)
+            $options
+        }
+    }
+    AfterAll {
+        $saved | ForEach-Object { Set-Item "env:$($_.Name)" $_.Value }
     }
 
     It 'Should work with TracerProviderBuilder' -Tag @('unit', 'trace') {
         $result = [OpenTelemetry.Sdk]::CreateTracerProviderBuilder() | Add-ExporterOtlpTrace -Endpoint http://tracer/
         $result.GetType().FullName | Should -be 'OpenTelemetry.Trace.TracerProviderBuilderBase'
-        $env:OTEL_EXPORTER_OTLP_ENDPOINT | Should -Be 'http://tracer/'
     }
 
     It 'Should work with MeterProviderBuilder' -Tag @('unit', 'metric') {
         $result = [OpenTelemetry.Sdk]::CreateMeterProviderBuilder() | Add-ExporterOtlpTrace -Endpoint http://meter/
         $result.GetType().FullName | Should -be 'OpenTelemetry.Metrics.MeterProviderBuilderBase'
-        $env:OTEL_EXPORTER_OTLP_ENDPOINT | Should -Be 'http://meter/'
     }
 
-    It 'Should set $env:OTEL_EXPORTER_OTLP_HEADERS with Headers parameter' -Tag @('unit', 'trace') {
-        $null = [OpenTelemetry.Sdk]::CreateTracerProviderBuilder() | Add-ExporterOtlpTrace -Endpoint http://tracer/ -Headers @{"header1" = "value1"; "header2" = "value2" }
-        $env:OTEL_EXPORTER_OTLP_HEADERS | Should -BeLikeExactly "*header1=value1*"
-        $env:OTEL_EXPORTER_OTLP_HEADERS | Should -BeLikeExactly "*header2=value2*"
-        $env:OTEL_EXPORTER_OTLP_HEADERS | Should -BeLikeExactly "header?=value?,header?=value?"
+    It "Should not change the environment or affect other exporters" -Tag @("unit", "trace") {
+        $null = New-TracerProviderBuilder | Add-ExporterOtlpTrace http://tracer/ -Headers @{ token = "secret" } -Timeout 100 -Protocol "http/protobuf"
+        Get-Item env:OTEL_EXPORTER_OTLP_* | Should -BeNullOrEmpty
+        (Get-Options metrics http://meter/).Headers | Should -BeNullOrEmpty
     }
 
-    It 'Should set $env:OTEL_EXPORTER_OTLP_TIMEOUT with Timeout parameter' -Tag @('unit', 'trace') {
-        $null = [OpenTelemetry.Sdk]::CreateTracerProviderBuilder() | Add-ExporterOtlpTrace -Endpoint http://tracer/ -Timeout 100
-        $env:OTEL_EXPORTER_OTLP_TIMEOUT | Should -Be 100
+    It "Should apply Headers, Timeout and Protocol" -Tag @("unit", "trace") {
+        $options = Get-Options traces http://tracer/ "h1=v1,h2=v2" 100 grpc
+        $options.Headers | Should -Be "h1=v1,h2=v2"
+        $options.TimeoutMilliseconds | Should -Be 100
+        $options.Protocol | Should -Be "Grpc"
+        $options.Endpoint | Should -Be "http://tracer/"
+    }
+
+    It "Should add the signal path once for http/protobuf" -Tag @("unit", "trace") -ForEach @(
+        @{ Endpoint = "http://host:4318" }, @{ Endpoint = "http://host:4318/" }, @{ Endpoint = "http://host:4318/v1/traces" }
+    ) {
+        (Get-Options traces $Endpoint $null $null "http/protobuf").Endpoint | Should -Be "http://host:4318/v1/traces"
+    }
+
+    It "Should keep environment settings that are not overridden" -Tag @("unit", "trace") {
+        $env:OTEL_EXPORTER_OTLP_HEADERS = "from=env"
+        try { (Get-Options traces http://tracer/).Headers | Should -Be "from=env" }
+        finally { Remove-Item env:OTEL_EXPORTER_OTLP_HEADERS }
     }
 
     It 'Should set throw with a negative Timeout parameter' -Tag @('unit', 'trace') {
         { $null = [OpenTelemetry.Sdk]::CreateTracerProviderBuilder() | Add-ExporterOtlpTrace -Endpoint http://tracer/ -Timeout -1 } | Should -Throw
-        $env:OTEL_EXPORTER_OTLP_TIMEOUT | Should -BeNullOrEmpty
-    }
-
-    It 'Should set $env:OTEL_EXPORTER_OTLP_PROTOCOL with Protocol parameter (grpc)' -Tag @('unit', 'trace') {
-        $null = [OpenTelemetry.Sdk]::CreateTracerProviderBuilder() | Add-ExporterOtlpTrace -Endpoint http://tracer/ -Protocol grpc
-        $env:OTEL_EXPORTER_OTLP_PROTOCOL | Should -Be 'grpc'
-    }
-
-    It 'Should set $env:OTEL_EXPORTER_OTLP_PROTOCOL with Protocol parameter (http/protobuf)' -Tag @('unit', 'trace') {
-        $null = [OpenTelemetry.Sdk]::CreateTracerProviderBuilder() | Add-ExporterOtlpTrace -Endpoint http://tracer/ -Protocol 'http/protobuf'
-        $env:OTEL_EXPORTER_OTLP_PROTOCOL | Should -Be 'http/protobuf'
     }
 
     It 'Should set throw with a bad Protocol parameter' -Tag @('unit', 'trace') {
         { $null = [OpenTelemetry.Sdk]::CreateTracerProviderBuilder() | Add-ExporterOtlpTrace -Endpoint http://tracer/ -Protocol 'magic' } | Should -Throw
-        $env:OTEL_EXPORTER_OTLP_PROTOCOL | Should -BeNullOrEmpty
     }
 
     Describe 'Add-ExporterConsole' {

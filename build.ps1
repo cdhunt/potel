@@ -45,8 +45,6 @@ $csproj = Join-Path -Path $src -ChildPath "dotnet" -AdditionalChildPath "potel.c
 $bin = Join-Path -Path $src -ChildPath "dotnet" -AdditionalChildPath "bin"
 $obj = Join-Path -Path $src -ChildPath "dotnet" -AdditionalChildPath "obj"
 $lib = Join-Path -Path $publish -ChildPath "lib"
-$libwin64 = Join-Path -Path $lib -ChildPath "win-x64"
-$liblin64 = Join-Path -Path $lib -ChildPath "linux-x64"
 
 Write-Host "src: $src"
 Write-Host "docs: $docs"
@@ -66,8 +64,7 @@ $manifest = @{
     LicenseUri            = "https://github.com/cdhunt/$module/blob/main/LICENSE"
     FunctionsToExport     = @()
     ModuleVersion         = [version]::new($Major, $Minor, $Build, $Revision)
-    ProcessorArchitecture = 'Amd64'
-    PowerShellVersion     = '7.4'
+    PowerShellVersion     = '7.7'
     ProjectUri            = "https://github.com/cdhunt/$module"
     RootModule            = "$module.psm1"
     Tags                  = @('otel', 'distributed-tracing', 'metrics', 'telemetry', 'diagnostics')
@@ -86,15 +83,11 @@ function Build {
 
     New-Item -Path $publish -ItemType Directory -ErrorAction SilentlyContinue | Out-Null
 
-    dotnet publish $csproj --runtime win-x64 -o $libwin64
-    dotnet publish $csproj --runtime linux-x64 -o $liblin64
+    # No package has native code, so one set of assemblies works on every platform
+    dotnet publish $csproj -c Release -o $lib
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE" }
 
-    @($libwin64, $liblin64) | ForEach-Object {
-        Get-ChildItem -Path $_ -filter "*.json" | Remove-Item -Force -ErrorAction SilentlyContinue
-        Get-ChildItem -Path $_ -filter "*.pdb" | Remove-Item -Force -ErrorAction SilentlyContinue
-        Get-ChildItem -Path $_ -filter "System.Management.Automation.dll" | Remove-Item -Force -ErrorAction SilentlyContinue
-        Get-ChildItem -Path $_ -filter "potel.dll" | Remove-Item -Force -ErrorAction SilentlyContinue
-    }
+    Get-ChildItem -Path $lib -Include "*.json", "*.pdb" -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
 
     Copy-Item -Path "$src/$module.psm1" -Destination $publish
     Copy-Item -Path @("$parent/LICENSE", "$parent/README.md") -Destination $publish

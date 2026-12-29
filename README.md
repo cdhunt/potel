@@ -17,6 +17,8 @@ PowerShell module for collecting and sending Open Telemetry
 
 ### Getting Started
 
+Requires PowerShell 7.7 or later.
+
 Auto-instrument `HttpClient` calls within the current PowerShell session and send traces to [HoneyComb.io](https://honeycomb.io) and the console.
 
 ```powershell
@@ -27,6 +29,42 @@ New-TracerProviderBuilder |
     Add-ExporterOtlpTrace -Endpoint https://api.honeycomb.io:443 -Headers @{'x-honeycomb-team'='abc123'} |
     Add-ExporterConsole |
     Start-Tracer
+```
+
+### Metrics
+
+Send metrics to Prometheus. The server must be started with `--web.enable-otlp-receiver`.
+
+```powershell
+$meter = New-Meter -Name "MyModule"
+New-MeterProviderBuilder -Meter $meter |
+    Add-ResourceConfiguration -ServiceName "my-service" -Attribute @{"host.name" = $(hostname)} |
+    Add-ExporterOtlpTrace -Endpoint http://localhost:9090/api/v1/otlp -Protocol 'http/protobuf' |
+    Start-Meter
+
+$jobs = $meter | New-MetricInstrument -Name "jobs.completed" -Type Counter
+$jobs | Add-MetricMeasurement 1 -Tags @{ queue = 'mail' }
+
+Stop-Meter # sends anything that is still waiting
+```
+
+### Events
+
+OpenTelemetry events are log records with a name. An event written while an Activity is running is linked to it.
+
+```powershell
+New-LoggerProviderBuilder | Add-ExporterOtlpTrace -Endpoint http://localhost:4317 | Start-Logger
+Write-OtelEvent -Name "job.finished" -Message "Sent 12 messages" -Tags @{ count = 12 }
+```
+
+### Telemetry as objects
+
+`Add-ExporterPipeline` works with traces, metrics and events. It keeps telemetry in memory until `Receive-OtelData` writes it to the pipeline.
+
+```powershell
+New-TracerProviderBuilder | Add-HttpClientInstrumentation | Add-ExporterPipeline | Start-Tracer
+Invoke-RestMethod https://example.com
+Receive-OtelData | Sort-Object Duration -Descending | Select-Object Name, Duration, Status
 ```
 
 See the [sample](samples/) module for a walkthrough of how to instrument your own module.

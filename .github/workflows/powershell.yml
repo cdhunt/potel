@@ -41,19 +41,23 @@ jobs:
 
       # Upload the SARIF file generated in the previous step
       - name: Upload SARIF results file
-        uses: github/codeql-action/upload-sarif@v2
+        uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: results.sarif
 
       - uses: dotnet/nbgv@1801854259a50d987aaa03b99b28cebf49faa779
         id: nbgv
 
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
       - name: Build
         shell: pwsh
         run: ./build.ps1 build ${{ steps.nbgv.outputs.VersionMajor }} ${{ steps.nbgv.outputs.VersionMinor }} ${{ steps.nbgv.outputs.BuildNumber }} ${{ steps.nbgv.outputs.VersionRevision }} ${{ steps.nbgv.outputs.PrereleaseVersionNoLeadingHyphen }}
 
       - name: Store build output
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: build
           path: |
@@ -68,16 +72,13 @@ jobs:
     needs: Build
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/powershell:${{ matrix.pwshv }}-ubuntu-22.04
-    strategy:
-      matrix:
-        pwshv: ['7.4','preview-7.5']
+      image: mcr.microsoft.com/dotnet/sdk:11.0 # includes PowerShell 7.7
 
     steps:
       - uses: actions/checkout@v4
 
       - name: Download build output
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
           name: build
           path: publish
@@ -94,13 +95,13 @@ jobs:
     needs: Test
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/dotnet/sdk:8.0
+      image: mcr.microsoft.com/dotnet/sdk:11.0
     if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
 
       - name: Download build output
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
           name: build
           path: publish
