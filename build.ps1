@@ -118,6 +118,12 @@ function Build {
         $manifest.Add('Prerelease', $PreRelease)
     }
 
+    # The PowerShell Gallery only shows release notes that are in the manifest.
+    # Without nbgv or a version argument, this is a local 0.0 build that has no notes.
+    if ($Major -or $Minor) {
+        $manifest.Add('ReleaseNotes', (ChangeLog))
+    }
+
     New-ModuleManifest @manifest
 }
 
@@ -161,20 +167,17 @@ function Test {
 function ChangeLog {
     param ()
 
-    "# Changelog"
-
-    # Start log at >0.1.11
-    for ($m = $Minor; $m -ge 1; $m--) {
-        for ($b = $Build; $b -gt 11; $b--) {
-            "## v$Major.$m.$b"
-            nbgv get-commits "$Major.$m.$b" | ForEach-Object {
-                $hash, $ver, $message = $_.split(' ')
-                $shortHash = $hash.Substring(0, 7)
-
-                "- [$shortHash](https://github.com/cdhunt/potel/commit/$hash) $($message -join ' ')"
-            }
-        }
+    # The section of Changelog.md for this version, such as "## 1.0". It covers every 1.0.x release.
+    $heading = "## $Major.$Minor"
+    $found = $false
+    $lines = foreach ($line in Get-Content "$parent/Changelog.md") {
+        if ($line -match '^## ') { $found = $line.Trim() -eq $heading }
+        elseif ($found) { $line }
     }
+    $notes = ($lines -join "`n").Trim()
+
+    if (!$notes) { throw "Changelog.md needs a '$heading' section. It becomes the release notes on the PowerShell Gallery." }
+    $notes
 }
 
 function Commit {
@@ -196,8 +199,7 @@ function Publish {
 
     $repo = if ($env:PSPublishRepo) { $env:PSPublishRepo } else { 'PSGallery' }
 
-    $notes = ChangeLog
-    Publish-Module -Path $publish -Repository $repo -NuGetApiKey $env:PSPublishApiKey -ReleaseNotes $notes
+    Publish-Module -Path $publish -Repository $repo -NuGetApiKey $env:PSPublishApiKey
 }
 
 function Docs {
@@ -226,8 +228,6 @@ function Docs {
         $doc.Text = $command.ToMD()
         $doc | Out-HelpDoc -Path "docs/$name.md"
     }
-
-    ChangeLog | Set-Content -Path "$parent/Changelog.md"
 }
 
 switch ($Task) {
