@@ -97,7 +97,12 @@ function Enable-ActivityAttribute {
         $usings = $root.UsingStatements.Where({ $_.UsingStatementKind -eq 'Namespace' }).Extent.Text
         $help = $function.ScriptBlock.Ast.GetHelpContent()
 
-        $command = [Potel.TracedCommand]::new($function, $ActivitySource, ($trace.Name ? $trace.Name : $name), $trace.Kind, $tags)
+        # Updating the function below also changes $function, so make a separate copy of the original for the wrapper to call.
+        $definition = [System.Collections.Generic.Dictionary[string, scriptblock]]::new()
+        $definition[$name] = $function.ScriptBlock
+        $original = { Get-Item -LiteralPath "function:$($args[0])" }.InvokeWithContext($definition, $null, @($name))[0].PSObject.BaseObject
+
+        $command = [Potel.TracedCommand]::new($original, $ActivitySource, ($trace.Name ? $trace.Name : $name), $trace.Kind, $tags)
 
         $wrapper = @"
 $(if ($help) { $help.GetCommentBlock() })
@@ -121,11 +126,10 @@ clean {
 }
 "@
 
-        # Setting an existing function would change the original as well, so remove it first.
+        # Update the function instead of replacing it, so that it also works after Export-ModuleMember.
         # Dot-sourcing runs this in the scope of the module, which is where its functions are.
         . $module {
-            Remove-Item -LiteralPath "function:$($args[0])" -Force
-            Set-Item -LiteralPath "function:$($args[0])" -Value ([scriptblock]::Create($args[1]))
+            Set-Item -LiteralPath "function:$($args[0])" -Value ([scriptblock]::Create($args[1])) -Force
         } $name $wrapper
     }
 }

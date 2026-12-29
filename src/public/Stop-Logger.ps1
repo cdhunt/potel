@@ -23,8 +23,15 @@ function Stop-Logger {
         return
     }
 
-    $result = $LoggerProvider.Shutdown()
-    $LoggerProvider.Dispose()
+    # The last data is sent on this thread. Without this, Add-HttpClientInstrumentation would trace those requests.
+    $suppress = [OpenTelemetry.SuppressInstrumentationScope]::Begin()
+    try {
+        $result = $LoggerProvider.Shutdown()
+        $LoggerProvider.Dispose()
+    }
+    finally {
+        $suppress.Dispose()
+    }
 
     if ([object]::ReferenceEquals($LoggerProvider, $global:potel_logger_provider)) {
         $global:potel_logger_provider = $null

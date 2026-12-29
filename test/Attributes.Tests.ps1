@@ -200,6 +200,13 @@ Describe 'Activity attributes' -Tag @('unit', 'trace') {
         Receive-OtelData | Should -BeNullOrEmpty
     }
 
+    It "Traces functions that were already exported" {
+        Set-Content TestDrive:/exported.psm1 "function Get-Exported { [CmdletBinding()][Potel.TraceActivity()] param () `$MyInvocation.MyCommand.Name; Get-Internal }`nfunction Get-Internal { [CmdletBinding()][Potel.TraceActivity()] param () }`nExport-ModuleMember Get-Exported`nEnable-ActivityAttribute (New-ActivitySource attribute-test)"
+        Import-Module TestDrive:/exported.psm1
+        try { Get-Exported | Should -Be "Get-Exported" } finally { Remove-Module exported }
+        (Receive-OtelData).Name | Should -Be "Get-Internal", "Get-Exported"
+    }
+
     It 'Works after the module is imported again' {
         Import-Module TestDrive:/traced.psm1 -DisableNameChecking -Force
         Get-Default 'again' | Should -Be 'again'

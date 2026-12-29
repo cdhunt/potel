@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param (
     [Parameter(Position = 0)]
-    [ValidateSet('clean', 'build', 'test', 'changelog', 'publish', 'docs', 'pack')]
+    [ValidateSet('clean', 'build', 'test', 'changelog', 'publish', 'docs', 'pack', 'integration')]
     [string[]]
     $Task,
 
@@ -131,14 +131,19 @@ function Pack {
 }
 
 function Test {
-    param ()
+    param (
+        [string]$Path = 'test',
+
+        # For CI, where a skipped test would go unnoticed
+        [switch]$FailOnSkip
+    )
 
     if ($null -eq (Get-Module Pester -ListAvailable | Where-Object { [version]$_.Version -ge [version]"5.5.0" })) {
         Install-Module -Name Pester -MinimumVersion 5.5.0 -Confirm:$false -Force
     }
 
     $config = New-PesterConfiguration -Hashtable @{
-        Run        = @{ Path = "test" }
+        Run        = @{ Path = $Path; PassThru = $true }
         TestResult = @{
             Enabled      = $true
             OutputFormat = "NUnitXml"
@@ -146,7 +151,11 @@ function Test {
         Output     = @{ Verbosity = "Detailed" }
     }
 
-    Invoke-Pester -Configuration $config
+    $result = Invoke-Pester -Configuration $config
+
+    if ($FailOnSkip -and $result.SkippedCount -gt 0) {
+        throw "$($result.SkippedCount) tests were skipped. Set the POTEL_TEST_ variables described in $Path."
+    }
 }
 
 function ChangeLog {
@@ -234,6 +243,9 @@ switch ($Task) {
     }
     { $_ -contains 'test' } {
         Test
+    }
+    { $_ -contains 'integration' } {
+        Test -Path 'test/Integration.Tests.ps1' -FailOnSkip
     }
     { $_ -contains 'changelog' } {
         ChangeLog

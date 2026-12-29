@@ -1,0 +1,2 @@
+# Metrics are pushed to the OTLP receiver, so there is nothing to scrape
+global: {}

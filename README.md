@@ -90,3 +90,7 @@ Receive-OtelData | Sort-Object Duration -Descending | Select-Object Name, Durati
 ```
 
 See the [sample](samples/) module for a walkthrough of how to instrument your own module.
+
+The [demo](samples/demo/) shows traces, metrics and events in Grafana:
+
+![Grafana dashboard with orders per minute, order duration, events and declined orders](docs/images/grafana-dashboard.png)
