@@ -56,7 +56,7 @@ jobs:
 
       - name: Build
         shell: pwsh
-        run: ./build.ps1 build ${{ steps.nbgv.outputs.VersionMajor }} ${{ steps.nbgv.outputs.VersionMinor }} ${{ steps.nbgv.outputs.BuildNumber }} ${{ steps.nbgv.outputs.VersionRevision }} ${{ steps.nbgv.outputs.PrereleaseVersionNoLeadingHyphen }}
+        run: ./build.ps1 Build -Version ${{ steps.nbgv.outputs.VersionMajor }}.${{ steps.nbgv.outputs.VersionMinor }}.${{ steps.nbgv.outputs.BuildNumber }}.${{ steps.nbgv.outputs.VersionRevision }} -Prerelease '${{ steps.nbgv.outputs.PrereleaseVersionNoLeadingHyphen }}'
 
       - name: Store build output
         uses: actions/upload-artifact@v7
@@ -68,7 +68,7 @@ jobs:
 
       - name: Pack exporter library
         shell: pwsh
-        run: ./build.ps1 pack ${{ steps.nbgv.outputs.VersionMajor }} ${{ steps.nbgv.outputs.VersionMinor }} ${{ steps.nbgv.outputs.BuildNumber }}
+        run: ./build.ps1 Pack -Version ${{ steps.nbgv.outputs.VersionMajor }}.${{ steps.nbgv.outputs.VersionMinor }}.${{ steps.nbgv.outputs.BuildNumber }}.${{ steps.nbgv.outputs.VersionRevision }}
 
       - name: Store NuGet package
         uses: actions/upload-artifact@v7
@@ -98,7 +98,7 @@ jobs:
 
       - name: Test
         shell: pwsh
-        run: ./build.ps1 test
+        run: ./build.ps1 Test -Prebuilt
 
   integration:
     permissions:
@@ -131,7 +131,7 @@ jobs:
 
       - name: Integration test
         shell: pwsh
-        run: ./build.ps1 integration
+        run: ./build.ps1 Integration -Prebuilt
 
   publish:
     permissions:
@@ -154,7 +154,7 @@ jobs:
 
       - name: Publish
         shell: pwsh
-        run: ./build.ps1 publish
+        run: ./build.ps1 Publish -Prebuilt
         env:
           PSPublishApiKey: ${{ secrets.NUGETAPIKEY }}
 
@@ -179,9 +179,7 @@ jobs:
       - name: Get release notes from the changelog
         shell: pwsh
         run: |
-          $version = [version]$env:VERSION
-          # Pass every part, because build.ps1 asks nbgv for missing ones and that needs the full git history.
-          (./build.ps1 changelog $version.Major $version.Minor $version.Build 0) + "`n" | Set-Content notes.md
+          (./build.ps1 Changelog -Version $env:VERSION) + "`n" | Set-Content notes.md
         env:
           VERSION: ${{ needs.build.outputs.version }}
 
