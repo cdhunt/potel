@@ -30,6 +30,15 @@ jobs:
         with:
           fetch-depth: 0 # avoid shallow clone so nbgv can do its work.
 
+      # PSScriptAnalyzer, the builds and the tests install only the modules that are missing, so they also work when the
+      # PowerShell Gallery is down. A change of the key starts with the modules of the latest cache.
+      - name: Cache PowerShell modules
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/share/powershell/Modules
+          key: modules-build-${{ hashFiles('build.ps1') }}
+          restore-keys: modules-build-
+
       - name: Run PSScriptAnalyzer
         uses: microsoft/psscriptanalyzer-action@6b2948b1944407914a58661c49941824d149734f # v1.1
         with:
@@ -56,7 +65,7 @@ jobs:
 
       - name: Build
         shell: pwsh
-        run: ./build.ps1 build ${{ steps.nbgv.outputs.VersionMajor }} ${{ steps.nbgv.outputs.VersionMinor }} ${{ steps.nbgv.outputs.BuildNumber }} ${{ steps.nbgv.outputs.VersionRevision }} ${{ steps.nbgv.outputs.PrereleaseVersionNoLeadingHyphen }}
+        run: ./build.ps1 Build -Version ${{ steps.nbgv.outputs.VersionMajor }}.${{ steps.nbgv.outputs.VersionMinor }}.${{ steps.nbgv.outputs.BuildNumber }}.${{ steps.nbgv.outputs.VersionRevision }} -Prerelease '${{ steps.nbgv.outputs.PrereleaseVersionNoLeadingHyphen }}'
 
       - name: Store build output
         uses: actions/upload-artifact@v7
@@ -68,7 +77,7 @@ jobs:
 
       - name: Pack exporter library
         shell: pwsh
-        run: ./build.ps1 pack ${{ steps.nbgv.outputs.VersionMajor }} ${{ steps.nbgv.outputs.VersionMinor }} ${{ steps.nbgv.outputs.BuildNumber }}
+        run: ./build.ps1 Pack -Version ${{ steps.nbgv.outputs.VersionMajor }}.${{ steps.nbgv.outputs.VersionMinor }}.${{ steps.nbgv.outputs.BuildNumber }}.${{ steps.nbgv.outputs.VersionRevision }}
 
       - name: Store NuGet package
         uses: actions/upload-artifact@v7
@@ -96,9 +105,16 @@ jobs:
           name: build
           path: publish
 
+      - name: Cache PowerShell modules
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/share/powershell/Modules
+          key: modules-sdk11.0-${{ hashFiles('build.ps1') }}
+          restore-keys: modules-sdk11.0-
+
       - name: Test
         shell: pwsh
-        run: ./build.ps1 test
+        run: ./build.ps1 Test -Prebuilt
 
   integration:
     permissions:
@@ -129,9 +145,16 @@ jobs:
           name: build
           path: publish
 
+      - name: Cache PowerShell modules
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/share/powershell/Modules
+          key: modules-sdk11.0-${{ hashFiles('build.ps1') }}
+          restore-keys: modules-sdk11.0-
+
       - name: Integration test
         shell: pwsh
-        run: ./build.ps1 integration
+        run: ./build.ps1 Integration -Prebuilt
 
   publish:
     permissions:
@@ -152,9 +175,16 @@ jobs:
           name: build
           path: publish
 
+      - name: Restore PowerShell modules
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/powershell/Modules
+          key: modules-sdk11.0-${{ hashFiles('build.ps1') }}
+          restore-keys: modules-sdk11.0-
+
       - name: Publish
         shell: pwsh
-        run: ./build.ps1 publish
+        run: ./build.ps1 Publish -Prebuilt
         env:
           PSPublishApiKey: ${{ secrets.NUGETAPIKEY }}
 
@@ -176,12 +206,17 @@ jobs:
           name: nuget
           path: nuget
 
+      - name: Restore PowerShell modules
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/powershell/Modules
+          key: modules-build-${{ hashFiles('build.ps1') }}
+          restore-keys: modules-build-
+
       - name: Get release notes from the changelog
         shell: pwsh
         run: |
-          $version = [version]$env:VERSION
-          # Pass every part, because build.ps1 asks nbgv for missing ones and that needs the full git history.
-          (./build.ps1 changelog $version.Major $version.Minor $version.Build 0) + "`n" | Set-Content notes.md
+          (./build.ps1 Changelog -Version $env:VERSION) + "`n" | Set-Content notes.md
         env:
           VERSION: ${{ needs.build.outputs.version }}
 
