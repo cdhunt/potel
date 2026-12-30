@@ -189,6 +189,38 @@ jobs:
         env:
           PSPublishApiKey: ${{ secrets.NUGETAPIKEY }}
 
+  nuget:
+    permissions:
+      actions: read # to download the package
+      id-token: write # to log in to nuget.org with trusted publishing
+    name: Publish to nuget.org
+    needs: publish
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Download NuGet package
+        uses: actions/download-artifact@v8
+        with:
+          name: nuget
+          path: nuget
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # Exchanges the workflow's identity for a short-lived key. The policy on nuget.org names this workflow file.
+      - name: Log in to nuget.org
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: login
+        with:
+          user: cdhunt
+
+      - name: Push package
+        # A rerun skips a version that is already published.
+        run: dotnet nuget push "nuget/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+
   release:
     permissions:
       contents: write # to create the release and its tag

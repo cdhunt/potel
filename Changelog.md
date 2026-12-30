@@ -37,7 +37,7 @@ It used to store its settings in `OTEL_EXPORTER_OTLP_*` variables, so the endpoi
 - **Metrics:** `New-Meter`, `New-MetricInstrument`, `Add-MetricMeasurement`, `New-MeterProviderBuilder`, `Add-MeterSource`, `Start-Meter` and `Stop-Meter`.
 - **Events:** `New-LoggerProviderBuilder`, `Start-Logger`, `Stop-Logger` and `Write-OtelEvent`. Events are linked to the running activity.
 - **Telemetry as objects:** `Add-ExporterPowerShell` collects telemetry in memory, and `Receive-OtelData` writes it to the pipeline.
-- **Exporter library for C#:** `Potel.Exporter.PowerShell` is the same exporter as a NuGet package, attached to the [GitHub releases](https://github.com/cdhunt/potel/releases).
+- **Exporter library for C#:** `Potel.Exporter.PowerShell` is the same exporter as a [NuGet package](https://www.nuget.org/packages/Potel.Exporter.PowerShell).
 - **Grafana demo:** a [sample module and dashboard](https://github.com/cdhunt/potel/tree/v1.0.2/samples/demo) that run in Docker.
 
 `Add-ExporterConsole`, `Add-ExporterOtlpTrace` and `Add-ResourceConfiguration` now work with traces, metrics and events.
