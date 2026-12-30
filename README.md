@@ -1,25 +1,26 @@
 # potel
-PowerShell module for collecting and sending Open Telemetry
 
-## CI Status
+A PowerShell module for collecting and sending OpenTelemetry traces, metrics and events.
 
-[![PowerShell](https://github.com/cdhunt/potel/actions/workflows/powershell.yml/badge.svg)](https://github.com/cdhunt/potel/actions/workflows/powershell.yml)
+[![Build](https://github.com/cdhunt/potel/actions/workflows/powershell.yml/badge.svg?branch=main)](https://github.com/cdhunt/potel/actions/workflows/powershell.yml)
+[![PowerShell Gallery](https://img.shields.io/powershellgallery/v/potel)](https://www.powershellgallery.com/packages/potel)
+[![Downloads](https://img.shields.io/powershellgallery/dt/potel)](https://www.powershellgallery.com/packages/potel)
 
 ## Install
 
-[powershellgallery.com/packages/potel](https://www.powershellgallery.com/packages/potel)
+```powershell
+Install-PSResource potel
+```
 
-`Install-Module -Name potel` or `Install-PSResource -Name potel`
+Needs PowerShell 7.7 or later.
 
-## Docs
+## Documentation
 
-[Full Docs](docs)
+The [documentation](docs/README.md) has a page for every command.
 
-### Getting Started
+## Getting started
 
-Requires PowerShell 7.7 or later.
-
-Auto-instrument `HttpClient` calls within the current PowerShell session and send traces to [HoneyComb.io](https://honeycomb.io) and the console.
+Auto-instrument `HttpClient` calls within the current PowerShell session and send traces to [Honeycomb](https://www.honeycomb.io) and the console.
 
 ```powershell
 New-TracerProviderBuilder |
@@ -31,7 +32,7 @@ New-TracerProviderBuilder |
     Start-Tracer
 ```
 
-### Trace functions with attributes
+## Trace functions with attributes
 
 Mark the functions of your module instead of starting and stopping activities by hand. Load **potel** before your module, for example with `RequiredModules`.
 
@@ -53,7 +54,7 @@ Enable-ActivityAttribute -ActivitySource (New-ActivitySource -Name "MyModule")
 
 The activity also ends when the function fails, and records the error. See [Enable-ActivityAttribute](docs/Enable-ActivityAttribute.md).
 
-### Metrics
+## Metrics
 
 Send metrics to Prometheus. The server must be started with `--web.enable-otlp-receiver`.
 
@@ -70,7 +71,7 @@ $jobs | Add-MetricMeasurement 1 -Tags @{ queue = 'mail' }
 Stop-Meter # sends anything that is still waiting
 ```
 
-### Events
+## Events
 
 OpenTelemetry events are log records with a name. An event written while an Activity is running is linked to it.
 
@@ -79,7 +80,7 @@ New-LoggerProviderBuilder | Add-ExporterOtlpTrace -Endpoint http://localhost:431
 Write-OtelEvent -Name "job.finished" -Message "Sent 12 messages" -Tags @{ count = 12 }
 ```
 
-### Telemetry as objects
+## Telemetry as objects
 
 `Add-ExporterPowerShell` works with traces, metrics and events. It keeps telemetry in memory until `Receive-OtelData` writes it to the pipeline.
 
@@ -89,8 +90,22 @@ Invoke-RestMethod https://example.com
 Receive-OtelData | Sort-Object Duration -Descending | Select-Object Name, Duration, Status
 ```
 
+## Samples
+
 See the [sample](samples/) module for a walkthrough of how to instrument your own module.
 
 The [demo](samples/demo/) shows traces, metrics and events in Grafana:
 
 ![Grafana dashboard with orders per minute, order duration, events and declined orders](docs/images/grafana-dashboard.png)
+
+## Build
+
+```powershell
+./build.ps1 Build, Test
+```
+
+The module is in `publish/potel`. The build needs PowerShell 7.6 or later and the [.NET SDK](https://dotnet.microsoft.com/download) 10.0 or later. The tests need PowerShell 7.7. The build uses [bob.builder](https://github.com/cdhunt/bob/blob/main/builder/readme.md), and installs it if it is missing.
+
+## Changelog and license
+
+See the [changelog](Changelog.md) for the changes in each version. Licensed under the [Apache License 2.0](LICENSE).
