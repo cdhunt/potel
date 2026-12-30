@@ -28,9 +28,6 @@ foreach (var item in buffer.Take()) WriteObject(item);
 
 ## Install
 
-The package is attached to each [GitHub release](https://github.com/cdhunt/potel/releases), not published to nuget.org. Download the `.nupkg` file to a folder and add that folder as a source:
-
 ```powershell
-dotnet nuget add source C:\path\to\folder --name potel-local
 dotnet add package Potel.Exporter.PowerShell
 ```
